@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<!-- O tema escuro está agora FORÇADO e bloqueado pelo seletor 'dark' aqui -->
+<html lang="pt" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Milhões Gosimac</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        /* Estilo personalizado para os botões de toggle e o layout */
+        .paid-btn {
+            /* NOVO: Verde Esmeralda mais claro */
+            @apply bg-emerald-400 hover:bg-emerald-500 text-gray-900 font-bold; 
+        }
+        .unpaid-btn {
+            /* NOVO: Rosa Escuro (Rose) mais claro */
+            @apply bg-rose-400 hover:bg-rose-500 text-gray-900 font-bold; 
+        }
+        /* Estilos para o Calendário de Prémios */
+        .prize-awarded-btn {
+            @apply bg-blue-600 hover:bg-blue-700 text-white;
+        }
+        .prize-pending-btn {
+            @apply bg-yellow-500 hover:bg-yellow-600 text-gray-800;
+        }
+        .prize-item-awarded {
+            @apply bg-blue-900/50;
+        }
+        .prize-item-pending {
+            @apply bg-yellow-900/50;
+        }
+        /* Estilo para garantir que o layout dos detalhes abre corretamente no desktop */
+        @media (min-width: 1024px) {
+            .desktop-open[open] .summary-indicator {
+                transform: rotate(90deg);
+                display: none;
+            }
+            .desktop-open:not([open]) > summary {
+                display: block;
+            }
+        }
+        
+        /* --- NOVO: Estilos do Euromilhões --- */
+        body { font-family: 'Inter', sans-serif; }
+        
+        /* Estilos para o Sorteio Principal */
+        .ball-number {
+            width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;
+            border-radius: 50%; background-color: #004c99; color: white;
+            font-size: 1.25rem; font-weight: 700; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); flex-shrink: 0; 
+        }
+        .star-number {
+            width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;
+            border-radius: 50%; background-color: #ffd700; color: #333;
+            font-size: 1.25rem; font-weight: 700; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.15); flex-shrink: 0;
+        }
+
+        /* Estilos para as Chaves Adicionais */
+        .small-ball-number, .small-star-number {
+            display: flex; align-items: center; justify-content: center; border-radius: 50%;
+            font-weight: 700; flex-shrink: 0;
+            width: 30px; height: 30px; font-size: 0.875rem; margin: 0 2px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+        .small-ball-number { background-color: #e0f2fe; color: #004c99; }
+        .small-star-number { background-color: #fffbe6; color: #b45309; }
+        
+        /* Responsividade */
+        @media (max-width: 640px) {
+            .ball-number, .star-number { width: 36px; height: 36px; font-size: 1rem; }
+            .small-ball-number, .small-star-number { width: 24px; height: 24px; font-size: 0.75rem; margin: 0 1px; }
+        }
+    </style>
+</head>
+<!-- A classe dark é forçada no HTML, e o corpo assume o fundo escuro -->
+<body class="bg-gray-900 min-h-screen font-sans p-4 transition duration-300 text-gray-100">
+
+    <!-- Caixa de Mensagens (Substitui alert()) -->
+    <div id="app-message-box" class="fixed top-0 left-1/2 transform -translate-x-1/2 mt-4 z-50 w-full max-w-sm">
+        <!-- Messages will appear here -->
+    </div>
+
+    <!-- Cabeçalho Principal -->
+    <header class="py-6 bg-white shadow-lg rounded-xl mb-6 dark:bg-gray-800 dark:shadow-2xl transition duration-300">
+        <!-- Controlo de Ano e Novo Saldo Base -->
+        <div class="flex justify-between items-center px-4 mb-4">
+            <!-- Selector de Ano -->
+            <div>
+                <select id="year-selector" onchange="changeYear(this.value)" class="p-2 border rounded-lg bg-white dark:bg-gray-700 dark:border-gray-600 dark:text-white text-gray-800 text-sm shadow-md transition duration-300">
+                    <!-- Options serão geradas pelo JS -->
+                </select>
+            </div>
+            
+            <!-- Saldo Inicial Fixo + Prémios -->
+            <div class="bg-green-600 text-white p-2 px-3 rounded-lg shadow-md font-bold text-sm flex items-center dark:bg-green-700">
+                <span class="mr-2">Saldo Base:</span>
+                <span id="saldo-base">A Carregar...</span>
+            </div>
+        </div>
+        
+        <h1 class="text-center text-3xl md:text-4xl font-extrabold text-blue-700 dark:text-blue-400">Milhões Gosimac</h1>
+
+        <!-- NOVO: Controlo Global de Edição por PIN -->
+        <div id="editing-pin-control" class="px-4 mt-4">
+            <!-- Será populado pelo JS para mostrar o input do PIN ou o botão de Bloquear -->
+        </div>
+
+    </header>
+
+    <!-- Resumo Global de PRÉMIOS -->
+    <section class="mb-6 grid grid-cols-1 sm:grid-cols-3 gap-4" id="prize-summary-section">
+        <!-- O resumo de prémios será populado pelo JS -->
+    </section>
+
+    <!-- Resumo Global de Pagamentos Sem. -->
+    <section class="mb-6 grid grid-cols-2 lg:grid-cols-4 gap-4" id="summary-section">
+        <!-- O resumo de pagamentos será populado pelo JS -->
+    </section>
+
+    <!-- Contentor Principal (Pagamentos Semanais Rotativos) -->
+    <main id="payment-tracker" class="grid lg:grid-cols-4 gap-4 mb-6">
+        <!-- As listas de pagamento serão geradas aqui pelo JavaScript, SEMPRE VISÍVEIS -->
+    </main>
+
+    <!-- NOVO: Secção para Chaves Fixas do Euromilhões -->
+    <section class="mb-6 p-4 flex justify-center items-center bg-gray-900">
+        <!-- CARTÃO PRINCIPAL (ESTRUTURA) - Adaptado ao Dark Theme -->
+        <div class="w-full max-w-xl bg-gray-700 rounded-xl shadow-2xl p-6 sm:p-8 dark:shadow-inner">
+            
+            <!-- Data do Sorteio -->
+            <div class="mb-4 text-center">
+                <p id="draw-date" class="text-lg font-semibold text-gray-200"></p>
+            </div>
+
+            <!-- Resultados Principais (Sorteio) -->
+            <div id="draw-display-container" class="flex flex-row justify-center items-center flex-wrap gap-4 sm:gap-6 p-4 bg-gray-800 rounded-lg shadow-inner mb-6">
+                <!-- Números e Estrelas injetados pelo JS -->
+            </div>
+
+            <!-- APOSTAS -->
+            <div class="space-y-3">
+                <h3 class="text-sm font-semibold text-gray-400 uppercase tracking-wider text-center border-b border-gray-600 pb-1">APOSTAS FIXAS</h3>
+                
+                <!-- NOVO: Controlo para Adicionar Aposta -->
+                <div id="add-bet-control" class="text-center pt-2">
+                    <!-- Botão de Adicionar ou Mensagem de Bloqueio -->
+                </div>
+                
+                <!-- NOVO: Formulário Inline para Adicionar/Editar Aposta (Inicialmente Oculto) -->
+                <div id="bet-form-container" class="hidden p-4 bg-gray-800 rounded-lg shadow-inner mb-4">
+                    <!-- Form injected by JS -->
+                </div>
+
+                <div id="previous-draws-container" class="space-y-2">
+                    <!-- As chaves adicionais serão injetadas aqui -->
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CALENDÁRIO DE PRÉMIOS (MOVIDO PARA O FIM) -->
+    <section class="bg-white shadow-lg rounded-xl p-4 dark:bg-gray-800 dark:shadow-2xl transition duration-300">
+        <details id="prize-calendar-details" open>
+            <!-- Título do Calendário de Prémios (SIMPLIFICADO) -->
+            <summary class="flex justify-between items-center text-xl font-bold text-gray-800 cursor-pointer pb-2 border-b mb-4 dark:text-gray-200 dark:border-gray-700">
+                Prémios (Datas de Sorteio - <span id="current-year-display">2025</span>)
+                <span class="text-sm text-gray-500 font-normal ml-4" id="prize-summary-text"></span>
+            </summary>
+            <div id="prizes-calendar" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 max-h-96 overflow-y-auto">
+                <!-- O calendário será populado pelo JS -->
+                <p class="text-center col-span-full text-gray-500" id="prize-loading-message">A carregar calendário...</p>
+            </div>
+        </details>
+    </section>
+
+    <!-- Configuração e Lógica JavaScript com Local Storage -->
+    <script>
+        // --- Constantes da Aplicação ---
+        const USERS = ["Henrique", "Saul", "Carlitos", "Manuel"];
+        const WEEKS_IN_YEAR = 52;
+        const WEEKS_PER_USER = WEEKS_IN_YEAR / USERS.length; // 13 semanas por pessoa
+        const DEFAULT_PRIZE_VALUE = 0; // Valor padrão para inicialização de prémios (€0)
+        const INITIAL_BALANCE = 444.69; // Saldo base fixo (444,69€)
+        
+        // NOVO: Chave de PIN para edição global
+        const PIN_KEY = "1406"; 
+        let isEditingEnabled = false; // Estado de bloqueio/desbloqueio global
+        const LS_EDITING_STATE_KEY = 'editing_pin_unlocked'; // Chave de persistência
+
+        // Chaves para o Local Storage (agora com o ano)
+        const LS_PAYMENTS_KEY_PREFIX = 'weeklyPaymentsRotativo_data_';
+        const LS_PRIZES_KEY_PREFIX = 'prizesCalendar_data_';
+        
+        // --- NOVO: Chaves para Apostas Fixas ---
+        const LS_FIXED_BETS_KEY = 'fixedEuroMillionsKeys_data';
+        const DEFAULT_FIXED_BETS = [
+            { numbers: [13, 19, 30, 40, 45], stars: [2, 10] },
+            { numbers: [3, 17, 23, 31, 48], stars: [3, 9] }
+        ];
+
+        let paymentsData = {}; // Estado local dos pagamentos
+        let prizesData = {};   // Estado local dos prémios
+        let fixedBetsData = []; // Estado local das apostas fixas
+        let currentBetIndex = -1; // -1 for new bet, >= 0 for editing existing bet
+
+        let currentYear = new Date().getFullYear(); // Estado do ano atual
+        
+        // Lista estática de todas as Terças e Sextas-feiras do ano (agora dinâmica)
+        let PRIZE_DATES = []; 
+        
+        // --- Dados Fixos do Sorteio Principal (Para fins de demonstração) ---
+        const fixedResults = {
+            date: "terça-feira, 28 de outubro de 2025", 
+            numbers: [7, 8, 24, 35, 49],
+            stars: [2, 12]
+        };
+
+        // --- Funções Auxiliares de UI/UX ---
+
+        // Função para mostrar mensagens (substitui alert())
+        function alertMessage(message, type = 'info', duration = 3000) {
+            const box = document.getElementById('app-message-box');
+            const baseClass = "p-3 rounded-lg shadow-xl text-center font-bold mb-2 transition-opacity duration-300";
+            let typeClass = '';
+            
+            switch(type) {
+                case 'success':
+                    typeClass = 'bg-green-500 text-white';
+                    break;
+                case 'error':
+                    typeClass = 'bg-red-500 text-white';
+                    break;
+                default:
+                    typeClass = 'bg-blue-500 text-white';
+            }
+            
+            const messageElement = document.createElement('div');
+            messageElement.className = `${baseClass} ${typeClass} opacity-0`;
+            messageElement.textContent = message;
+            
+            // Limita a 3 mensagens para evitar sobrecarga
+            if (box.children.length >= 3) {
+                box.removeChild(box.firstChild);
+            }
+            
+            box.appendChild(messageElement);
+            
+            // Animate in
+            setTimeout(() => {
+                messageElement.classList.remove('opacity-0');
+            }, 10);
+
+            // Animate out and remove
+            setTimeout(() => {
+                messageElement.classList.add('opacity-0');
+                messageElement.addEventListener('transitionend', () => messageElement.remove());
+            }, duration);
+        }
+
+        // --- Lógica de Controlo de PIN (Global) ---
+        
+        // Verifica se o PIN de edição foi desbloqueado na sessão anterior
+        function checkSessionLock() {
+            isEditingEnabled = localStorage.getItem(LS_EDITING_STATE_KEY) === 'true';
+        }
+
+        // Tenta desbloquear a edição global com o PIN
+        window.attemptPinEntry = function() {
+            const pinInput = document.getElementById('editing-pin-input');
+            const enteredPin = pinInput.value.trim();
+            
+            if (enteredPin === PIN_KEY) {
+                isEditingEnabled = true;
+                localStorage.setItem(LS_EDITING_STATE_KEY, 'true'); // Persistir o estado
+                pinInput.value = ''; // Limpa o input
+                renderPinControl(); // Re-renderiza o controlo de PIN
+                renderTracker(); // Re-renderiza para ativar os botões de pagamento
+                renderPrizesCalendar(); // Re-renderiza para ativar a edição de prémios
+                displayAllResults(fixedResults, fixedBetsData); // Re-renderiza para ativar edição de apostas
+                alertMessage('PIN correto. Edição de Pagamentos, Prémios e Apostas ativada!', 'success', 5000); 
+            } else {
+                isEditingEnabled = false;
+                localStorage.removeItem(LS_EDITING_STATE_KEY); // Garante que não está persistido
+                alertMessage('PIN incorreto. Tente novamente.', 'error');
+                pinInput.value = ''; // Limpa o input
+            }
+        };
+
+        // Função para bloquear a edição (opcional, mas útil)
+        window.lockEditing = function() {
+            isEditingEnabled = false;
+            localStorage.removeItem(LS_EDITING_STATE_KEY);
+            renderPinControl();
+            renderTracker();
+            renderPrizesCalendar();
+            displayAllResults(fixedResults, fixedBetsData); // Re-renderiza para bloquear edição de apostas
+            alertMessage('Edição de Pagamentos e Prémios bloqueada.', 'info'); 
+        }
+
+        // Renderiza o controlo de PIN na header
+        function renderPinControl() {
+            const controlDiv = document.getElementById('editing-pin-control');
+            
+            if (isEditingEnabled) {
+                controlDiv.innerHTML = `
+                    <div class="flex justify-center items-center">
+                        <span class="text-sm font-semibold text-green-500 mr-4">MODO DE EDIÇÃO ATIVO</span>
+                        <button onclick="lockEditing()" class="text-red-400 hover:text-red-300 text-xs font-medium px-3 py-1 rounded-full border border-red-500/50 hover:bg-red-900/50 transition duration-200">
+                            <svg class="w-4 h-4 inline mr-1 -mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 11V9a2 2 0 014 0v2"></path></svg>
+                            Bloquear Edição
+                        </button>
+                    </div>
+                `;
+            } else {
+                // MODIFICADO: Removemos a tag <p> com a mensagem de "Acesso Restrito"
+                controlDiv.innerHTML = `
+                    <div class="flex justify-center p-4 bg-gray-700/50 rounded-lg shadow-inner">
+                        <div class="flex space-x-2 items-center">
+                            <input 
+                                type="password" 
+                                id="editing-pin-input" 
+                                placeholder="PIN" 
+                                maxlength="4"
+                                class="p-2 w-20 rounded-lg bg-gray-900 text-white border border-gray-600 focus:ring-blue-500 focus:border-blue-500 text-center text-sm"
+                                onkeypress="if(event.key === 'Enter') { attemptPinEntry(); }"
+                            >
+                            <button 
+                                onclick="attemptPinEntry()" 
+                                class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-3 rounded-lg shadow-lg text-sm transition duration-200">
+                                Desbloquear Edição
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        // --- Funções Auxiliares ---
+        function generatePrizeDates(year) {
+            const dates = [];
+            const startDate = new Date(year, 0, 1); // 1 de Janeiro
+            const endDate = new Date(year + 1, 0, 1); // 1 de Janeiro do próximo ano
+
+            const formatDateKey = (d) => {
+                const month = String(d.getMonth() + 1).padStart(2, '0');
+                const day = String(d.getDate()).padStart(2, '0');
+                return `${d.getFullYear()}-${month}-${day}`;
+            };
+
+            let currentDate = new Date(startDate);
+            while (currentDate < endDate) {
+                const dayOfWeek = currentDate.getDay(); // 0 (Dom) a 6 (Sáb)
+                
+                if (dayOfWeek === 2 || dayOfWeek === 5) {
+                    dates.push({
+                        dateKey: formatDateKey(currentDate),
+                        dateDisplay: currentDate.toLocaleDateString('pt-PT', { weekday: 'short', month: 'numeric', day: 'numeric' }),
+                        dayOfWeek: dayOfWeek 
+                    });
+                }
+                currentDate.setDate(currentDate.getDate() + 1);
+            }
+            return dates;
+        }
+
+        function getTuesdayDate(weekIndex, year) {
+            const startOfYear = new Date(year, 0, 1);
+            const dayOfWeekJan1 = startOfYear.getDay();
+            const daysToFirstTuesday = (2 - dayOfWeekJan1 + 7) % 7; 
+            const totalDaysToAdd = daysToFirstTuesday + (weekIndex - 1) * 7;
+            const tuesdayDate = new Date(startOfYear);
+            tuesdayDate.setDate(startOfYear.getDate() + totalDaysToAdd);
+            
+            return tuesdayDate.toLocaleDateString('pt-PT', { day: 'numeric', month: 'short' }).replace('.', '');
+        }
+
+        // --- Funções de Ajuda para Chaves do Local Storage ---
+        function getPaymentsKey(year) { return LS_PAYMENTS_KEY_PREFIX + year; }
+        function getPrizesKey(year) { return LS_PRIZES_KEY_PREFIX + year; }
+        // getFixedBetsKey is simply LS_FIXED_BETS_KEY
+
+        // --- 1. Inicialização da Aplicação ---
+        function initializeAppLogic() {
+            checkSessionLock(); // Verifica o estado do bloqueio do PIN
+            renderPinControl(); // Renderiza o controlo de PIN (sempre visível)
+            initializeYearSelector();
+            
+            // Carregar dados para o ano atual
+            setupPaymentsData();
+            setupPrizesData();
+            
+            // NOVO: Inicializa a secção de apostas fixas
+            setupFixedBetsData(); 
+        }
+
+        // --- 2. Lógica do Selector de Ano (Omissas para brevidade) ---
+        function initializeYearSelector() {
+            const selector = document.getElementById('year-selector');
+            const startYear = 2025;
+            const endYear = 2035;
+            const defaultYear = new Date().getFullYear();
+            currentYear = Math.max(startYear, Math.min(endYear, defaultYear));
+            
+            selector.innerHTML = '';
+            for (let year = startYear; year <= endYear; year++) {
+                const option = document.createElement('option');
+                option.value = year;
+                option.textContent = year;
+                if (year == currentYear) {
+                    option.selected = true;
+                }
+                selector.appendChild(option);
+            }
+
+            document.getElementById('current-year-display').textContent = currentYear;
+        }
+
+        window.changeYear = function(newYearStr) {
+            const newYear = parseInt(newYearStr, 10);
+            if (newYear === currentYear) return;
+
+            currentYear = newYear;
+            document.getElementById('current-year-display').textContent = currentYear;
+            
+            setupPaymentsData();
+            setupPrizesData();
+            // NÂO é necessário setupFixedBetsData, pois as apostas fixas são globais, não por ano.
+        };
+
+        // --- 3. Lógica de Pagamentos (Pagamentos Semanais) (Omissas para brevidade) ---
+        function setupPaymentsData() {
+            const key = getPaymentsKey(currentYear);
+            const storedData = localStorage.getItem(key);
+            
+            if (storedData) {
+                try {
+                    paymentsData = JSON.parse(storedData);
+                } catch (e) {
+                    console.error(`Erro ao carregar dados de pagamentos para ${currentYear}:`, e);
+                    alertMessage(`Erro ao carregar pagamentos de ${currentYear}. Dados reiniciados.`, 'error');
+                    initializePaymentsData();
+                }
+            } else {
+                initializePaymentsData();
+            }
+            renderTracker();
+        }
+
+        function initializePaymentsData() {
+            const initialData = {};
+            
+            USERS.forEach(user => {
+                initialData[user] = {};
+                for (let i = 1; i <= WEEKS_IN_YEAR; i++) {
+                    const responsibleUserIndex = (i - 1) % USERS.length;
+                    const responsibleUser = USERS[responsibleUserIndex];
+                    
+                    if (user === responsibleUser) {
+                        initialData[user][`week${i}`] = false; // Pendente
+                    } else {
+                        initialData[user][`week${i}`] = null; // Não Aplicável
+                    }
+                }
+            });
+            paymentsData = initialData;
+            savePaymentsData(initialData);
+        }
+
+        function savePaymentsData(data) {
+            localStorage.setItem(getPaymentsKey(currentYear), JSON.stringify(data));
+            renderSummary(); // Atualiza o resumo
+        }
+
+        window.togglePayment = function(user, weekIndex, isPaid) {
+            // Verifica o estado de edição antes de permitir a alteração
+            if (!isEditingEnabled) {
+                 alertMessage('PIN necessário. Desbloqueie a edição global para alterar pagamentos.', 'error');
+                 return;
+            }
+            
+            const weekKey = `week${weekIndex}`;
+            
+            if (paymentsData[user][weekKey] === null) return;
+
+            paymentsData[user][weekKey] = isPaid;
+            savePaymentsData(paymentsData);
+            renderTracker(); // Re-renderiza para atualizar o botão
+        };
+
+        // --- 4. Lógica de Prémios (Omissas para brevidade) ---
+        function setupPrizesData() {
+            PRIZE_DATES = generatePrizeDates(currentYear); 
+            const key = getPrizesKey(currentYear);
+            const storedData = localStorage.getItem(key);
+            
+            if (storedData) {
+                try {
+                    prizesData = JSON.parse(storedData);
+                } catch (e) {
+                    console.error(`Erro ao carregar dados de prémios para ${currentYear}:`, e);
+                    alertMessage(`Erro ao carregar prémios de ${currentYear}. Dados reiniciados.`, 'error');
+                    initializePrizesData();
+                }
+            } else {
+                initializePrizesData();
+            }
+            renderPrizesCalendar(); 
+        }
+
+        function initializePrizesData() {
+            const initialData = {};
+            PRIZE_DATES.forEach(item => {
+                initialData[item.dateKey] = { awarded: false, value: DEFAULT_PRIZE_VALUE };
+            });
+            prizesData = initialData;
+            savePrizesData(prizesData);
+        }
+
+        function savePrizesData(data) {
+            localStorage.setItem(getPrizesKey(currentYear), JSON.stringify(data));
+            renderPrizesCalendar(); 
+        }
+
+        window.togglePrizeStatus = function(dateKey, newStatus) {
+            if (!isEditingEnabled) {
+                alertMessage('PIN necessário. Desbloqueie a edição global para alterar prémios.', 'error');
+                return;
+            }
+
+            if (prizesData[dateKey]) {
+                prizesData[dateKey].awarded = newStatus;
+            } else {
+                prizesData[dateKey] = { awarded: false, value: DEFAULT_PRIZE_VALUE };
+            }
+            savePrizesData(prizesData);
+        };
+        
+        window.updatePrizeValue = function(dateKey, newValue) {
+            if (!isEditingEnabled) {
+                alertMessage('PIN necessário. Desbloqueie a edição global para alterar prémios.', 'error');
+                // Re-renderiza para restaurar o valor anterior no input
+                renderPrizesCalendar(); 
+                return;
+            }
+
+            const valueToParse = newValue.trim() === "" ? "0" : newValue;
+            let parsedValue = parseFloat(valueToParse.replace(',', '.')); 
+            
+            if (isNaN(parsedValue) || parsedValue < 0) {
+                alertMessage("Valor inválido inserido. Deve ser um número positivo.", 'error', 4000);
+                renderPrizesCalendar(); 
+                return;
+            }
+
+            parsedValue = Math.round(parsedValue * 100) / 100;
+
+            if (prizesData[dateKey]) {
+                prizesData[dateKey].value = parsedValue;
+            } else {
+                prizesData[dateKey] = { awarded: false, value: parsedValue };
+            }
+
+            savePrizesData(prizesData);
+        };
+
+        function calculateTotalPrizeValueAllYears() {
+            let grandTotalAwarded = 0;
+            
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                
+                if (key.startsWith(LS_PRIZES_KEY_PREFIX)) {
+                    const storedData = localStorage.getItem(key);
+                    
+                    if (storedData) {
+                        try {
+                            const yearPrizes = JSON.parse(storedData);
+                            Object.values(yearPrizes).forEach(prize => {
+                                if (prize && prize.awarded) {
+                                    const value = parseFloat(prize.value) || 0;
+                                    grandTotalAwarded += value;
+                                }
+                            });
+
+                        } catch (e) {
+                            console.error(`Erro ao parsear dados de prémios do ano (${key}):`, e);
+                        }
+                    }
+                }
+            }
+            return grandTotalAwarded;
+        }
+
+        // --- 5. Lógica de Apostas Fixas (NOVO) ---
+        
+        function setupFixedBetsData() {
+            const storedData = localStorage.getItem(LS_FIXED_BETS_KEY);
+            
+            if (storedData) {
+                try {
+                    fixedBetsData = JSON.parse(storedData);
+                } catch (e) {
+                    console.error("Erro ao carregar dados de apostas fixas:", e);
+                    alertMessage("Erro ao carregar apostas fixas. Dados reiniciados.", 'error');
+                    fixedBetsData = DEFAULT_FIXED_BETS;
+                }
+            } else {
+                fixedBetsData = DEFAULT_FIXED_BETS;
+            }
+            saveFixedBetsData(fixedBetsData); 
+            displayAllResults(fixedResults, fixedBetsData); // Renderiza a secção de apostas
+        }
+
+        function saveFixedBetsData(data) {
+            localStorage.setItem(LS_FIXED_BETS_KEY, JSON.stringify(data));
+        }
+
+        function renderAddBetControl() {
+            const controlDiv = document.getElementById('add-bet-control');
+            if (isEditingEnabled) {
+                controlDiv.innerHTML = `
+                    <button onclick="showBetForm(-1)" class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 px-4 rounded-lg shadow-md text-sm transition duration-200">
+                        <svg class="w-4 h-4 inline mr-1 -mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                        Adicionar Nova Aposta
+                    </button>
+                `;
+            } else {
+                controlDiv.innerHTML = `<p class="text-xs text-gray-500 italic">Desbloqueie o PIN para adicionar/editar apostas fixas.</p>`;
+            }
+        }
+
+        window.showBetForm = function(index) {
+            if (!isEditingEnabled) {
+                alertMessage('PIN necessário. Desbloqueie a edição global para editar apostas.', 'error');
+                return;
+            }
+            
+            currentBetIndex = index;
+            const isNew = index === -1;
+            let bet = isNew ? { numbers: [], stars: [] } : fixedBetsData[index];
+            
+            const container = document.getElementById('bet-form-container');
+            container.classList.remove('hidden');
+
+            // Pre-fill numbers if editing
+            const defaultNumbers = isNew ? Array(5).fill('') : bet.numbers.map(n => n.toString());
+            const defaultStars = isNew ? Array(2).fill('') : bet.stars.map(n => n.toString());
+
+            const formHtml = `
+                <h4 class="text-lg font-bold text-gray-200 mb-3">${isNew ? 'Nova Aposta' : `Editar Aposta #${index + 1}`}</h4>
+                
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-400 mb-1">Números (1 a 50)</label>
+                    <div class="flex flex-wrap gap-2">
+                        ${Array(5).fill(0).map((_, i) => `
+                            <input 
+                                type="number" 
+                                id="bet-num-${i}" 
+                                value="${defaultNumbers[i] || ''}" 
+                                min="1" max="50" 
+                                required 
+                                class="w-14 p-2 text-center rounded-lg bg-gray-900 text-white border border-gray-600 focus:ring-blue-500 focus:border-blue-500"
+                            >
+                        `).join('')}
+                    </div>
+                </div>
+                
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-400 mb-1">Estrelas (1 a 12)</label>
+                    <div class="flex flex-wrap gap-2">
+                        ${Array(2).fill(0).map((_, i) => `
+                            <input 
+                                type="number" 
+                                id="bet-star-${i}" 
+                                value="${defaultStars[i] || ''}" 
+                                min="1" max="12" 
+                                required 
+                                class="w-14 p-2 text-center rounded-lg bg-gray-900 text-white border border-gray-600 focus:ring-blue-500 focus:border-blue-500"
+                            >
+                        `).join('')}
+                    </div>
+                </div>
+                
+                <div class="flex justify-end space-x-3">
+                    <button onclick="hideBetForm()" class="bg-gray-500 hover:bg-gray-600 text-white font-semibold py-2 px-4 rounded-lg text-sm transition">
+                        Cancelar
+                    </button>
+                    <button onclick="saveBet()" class="bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-4 rounded-lg text-sm transition">
+                        ${isNew ? 'Adicionar' : 'Guardar Alterações'}
+                    </button>
+                </div>
+            `;
+
+            container.innerHTML = formHtml;
+            container.scrollIntoView({ behavior: 'smooth' });
+        }
+
+        window.hideBetForm = function() {
+            document.getElementById('bet-form-container').classList.add('hidden');
+            currentBetIndex = -1;
+        }
+
+        function validateAndGetBet() {
+            const numbers = [];
+            const stars = [];
+            
+            // Validate Numbers
+            for (let i = 0; i < 5; i++) {
+                const input = document.getElementById(`bet-num-${i}`);
+                const num = parseInt(input.value, 10);
+                if (isNaN(num) || num < 1 || num > 50) {
+                    alertMessage(`Número ${i + 1} inválido. Deve estar entre 1 e 50.`, 'error');
+                    return null;
+                }
+                numbers.push(num);
+            }
+
+            // Check for duplicate numbers
+            if (new Set(numbers).size !== 5) {
+                alertMessage('Os 5 números devem ser únicos.', 'error');
+                return null;
+            }
+
+            // Validate Stars
+            for (let i = 0; i < 2; i++) {
+                const input = document.getElementById(`bet-star-${i}`);
+                const star = parseInt(input.value, 10);
+                if (isNaN(star) || star < 1 || star > 12) {
+                    alertMessage(`Estrela ${i + 1} inválida. Deve estar entre 1 e 12.`, 'error');
+                    return null;
+                }
+                stars.push(star);
+            }
+            
+            // Check for duplicate stars
+            if (new Set(stars).size !== 2) {
+                alertMessage('As 2 estrelas devem ser únicas.', 'error');
+                return null;
+            }
+
+            return { numbers: numbers.sort((a, b) => a - b), stars: stars.sort((a, b) => a - b) };
+        }
+
+        window.saveBet = function() {
+            const newBet = validateAndGetBet();
+            if (!newBet) return; // Validation failed
+            
+            if (currentBetIndex === -1) {
+                // Add new bet
+                fixedBetsData.push(newBet);
+                alertMessage('Nova aposta adicionada com sucesso!', 'success');
+            } else {
+                // Edit existing bet
+                fixedBetsData[currentBetIndex] = newBet;
+                alertMessage('Aposta atualizada com sucesso!', 'success');
+            }
+
+            saveFixedBetsData(fixedBetsData);
+            hideBetForm();
+            displayAllResults(fixedResults, fixedBetsData); // Re-render the whole section
+        }
+
+        window.deleteBet = function(index) {
+            if (!isEditingEnabled) {
+                alertMessage('PIN necessário. Desbloqueie a edição global para apagar apostas.', 'error');
+                return;
+            }
+            
+            if (index >= 0 && index < fixedBetsData.length) {
+                fixedBetsData.splice(index, 1);
+                saveFixedBetsData(fixedBetsData);
+                alertMessage(`Aposta #${index + 1} apagada.`, 'success');
+                displayAllResults(fixedResults, fixedBetsData);
+            }
+        }
+        
+        // --- 6. Renderização da IU ---
+
+        function renderPrizesSummary() {
+            // ... (Função Omissa para brevidade) ...
+            const prizeSummarySection = document.getElementById('prize-summary-section');
+            prizeSummarySection.innerHTML = ''; 
+
+            let awardedCount = 0;
+            let totalAwarded = 0; 
+            let totalTuesdaysValue = 0;
+            let totalFridaysValue = 0;
+            let totalPendingValue = 0;
+            
+            PRIZE_DATES.forEach(item => {
+                const itemData = prizesData[item.dateKey];
+                const prize = (typeof itemData === 'object' && itemData !== null) 
+                    ? itemData 
+                    : { awarded: false, value: DEFAULT_PRIZE_VALUE };
+                
+                const value = parseFloat(prize.value) || DEFAULT_PRIZE_VALUE;
+
+                if (prize.awarded) {
+                    awardedCount++;
+                    totalAwarded += value;
+                    
+                    if (item.dayOfWeek === 2) { 
+                        totalTuesdaysValue += value;
+                    } else if (item.dayOfWeek === 5) {
+                        totalFridaysValue += value;
+                    }
+                } else {
+                    totalPendingValue += value;
+                }
+            });
+
+            const totalPrizesCount = PRIZE_DATES.length;
+            
+            const formatCurrency = (value) => value.toFixed(2).replace('.', ',');
+
+            const totalAwardedAllYears = calculateTotalPrizeValueAllYears();
+            const headerSaldoValue = INITIAL_BALANCE + totalAwardedAllYears;
+            
+            document.getElementById('saldo-base').textContent = `${formatCurrency(headerSaldoValue)}€`;
+            
+            const totalEmCaixa = totalAwarded;
+
+            const pendingText = totalPendingValue > 0 
+                ? `<p class="text-sm opacity-80 mt-1">Total Pendente: ${formatCurrency(totalPendingValue)}€</p>`
+                : '';
+
+            const summaryHtml = `
+                <!-- Cartão 1: Em Caixa (Total Geral) - Cor Roxo/Magenta -->
+                <div class="bg-fuchsia-600 text-white p-4 rounded-lg shadow-xl text-center flex flex-col justify-center dark:bg-fuchsia-700">
+                    <h4 class="text-lg font-semibold opacity-90">Em Caixa (${currentYear})</h4>
+                    <p class="text-3xl font-extrabold mt-1">${formatCurrency(totalEmCaixa)}€</p>
+                    ${pendingText}
+                </div>
+
+                <!-- Cartão 2: Terça-feira - Cor Laranja/Âmbar -->
+                <div class="bg-amber-500 text-white p-4 rounded-lg shadow-xl text-center flex flex-col justify-center dark:bg-amber-600">
+                    <h4 class="text-lg font-semibold">Terça-feira</h4>
+                    <p class="text-3xl font-extrabold mt-1">${formatCurrency(totalTuesdaysValue)}€</p>
+                </div>
+
+                <!-- Cartão 3: Sexta-feira - Cor Ciano/Teal -->
+                <div class="bg-cyan-600 text-white p-4 rounded-lg shadow-xl text-center flex flex-col justify-center dark:bg-cyan-700">
+                    <h4 class="text-lg font-semibold">Sexta-feira</h4>
+                    <p class="text-3xl font-extrabold mt-1">${formatCurrency(totalFridaysValue)}€</p>
+                </div>
+            `;
+            
+            prizeSummarySection.innerHTML = summaryHtml;
+            
+            document.getElementById('prize-summary-text').textContent = `(${awardedCount} de ${totalPrizesCount} atribuídos) ${isEditingEnabled ? '[DESBLOQUEADO]' : '[BLOQUEADO]'}`;
+        }
+
+
+        // Renderiza o calendário de prémios
+        function renderPrizesCalendar() {
+            // ... (Função Omissa para brevidade) ...
+            if (!prizesData || PRIZE_DATES.length === 0) {
+                 document.getElementById('prizes-calendar').innerHTML = `<p class="text-center col-span-full text-gray-500">Sem dados de calendário disponíveis.</p>`;
+                 renderPrizesSummary();
+                 return;
+            }
+            
+            renderPrizesSummary();
+            const calendarContainer = document.getElementById('prizes-calendar');
+            calendarContainer.innerHTML = ''; 
+            
+            // NOVO: Define o estado de bloqueio para desativar os controlos, mas manter a visibilidade
+            const isDisabled = !isEditingEnabled;
+            const disabledAttr = isDisabled ? 'disabled' : '';
+            const disabledClass = isDisabled ? 'opacity-50 cursor-not-allowed' : '';
+
+            // Renderiza o calendário completo para consulta, independentemente do estado do PIN
+            const prizesHtml = PRIZE_DATES.map(item => {
+                const itemData = prizesData[item.dateKey] || { awarded: false, value: DEFAULT_PRIZE_VALUE };
+
+                const isAwarded = itemData.awarded === true;
+                const currentValue = parseFloat(itemData.value) || DEFAULT_PRIZE_VALUE;
+
+                const displayValue = currentValue === 0 ? "" : currentValue.toFixed(2).replace('.', ',');
+                
+                const textColorClass = currentValue > 0 ? 'text-green-300 font-bold' : 'text-gray-200';
+
+                const statusText = isAwarded ? 'Atribuído' : 'Pendente';
+                
+                // NOVO: Aplica a classe de bloqueio ao botão
+                const buttonClass = isAwarded 
+                    ? `prize-awarded-btn ${disabledClass}` 
+                    : `prize-pending-btn ${disabledClass}`;
+                
+                // A ação de clique ainda existe, mas é filtrada pela função togglePrizeStatus
+                const onclickAction = `togglePrizeStatus('${item.dateKey}', ${!isAwarded})`;
+
+                const itemClass = isAwarded ? 'prize-item-awarded' : 'prize-item-pending';
+                
+                return `
+                    <div class="p-3 rounded-lg shadow-md flex justify-between items-center transition duration-150 ${itemClass}">
+                        <div class="flex flex-col">
+                            <span class="font-medium text-gray-300">${item.dateDisplay}</span>
+                            <div class="flex items-center mt-1">
+                                <span class="text-sm font-bold text-gray-400 mr-1">€</span>
+                                <input
+                                    type="text"
+                                    step="0.01"
+                                    min="0"
+                                    value="${displayValue}"
+                                    id="prize-value-${item.dateKey}"
+                                    onchange="updatePrizeValue('${item.dateKey}', this.value)"
+                                    class="w-20 p-1 text-sm rounded border-gray-600 focus:border-blue-500 focus:ring-blue-500 shadow-inner bg-gray-700 ${textColorClass} ${disabledClass}"
+                                    placeholder="0,00"
+                                    title="Editar valor do prémio"
+                                    ${disabledAttr}
+                                />
+                            </div>
+                        </div>
+                        <button 
+                            class="w-24 text-sm font-semibold py-1 rounded-full shadow-md ${buttonClass}" 
+                            onclick="${onclickAction}"
+                            title="Alternar estado do prémio"
+                            ${disabledAttr}
+                        >
+                            ${statusText}
+                        </button>
+                    </div>
+                `;
+            }).join('');
+
+            calendarContainer.innerHTML = prizesHtml;
+        }
+
+        // Renderiza o resumo de pagamentos (Omissas para brevidade)
+        function renderSummary() {
+            // ... (Função Omissa para brevidade) ...
+            if (Object.keys(paymentsData).length === 0) return;
+
+            const summarySection = document.getElementById('summary-section');
+            summarySection.innerHTML = '';
+            
+            const totalExpectedAll = WEEKS_IN_YEAR * 10;
+            const totalResponsibleWeeks = WEEKS_PER_USER;
+            
+            let totalPaidAll = 0;
+            let totalPendingAll = 0;
+
+            const formatCurrency = (value) => value.toFixed(2).replace('.', ',');
+            
+            const userSummaries = USERS.map(user => {
+                const userPayments = paymentsData[user] || {};
+                
+                const responsibleWeeks = Object.values(userPayments).filter(status => status !== null);
+                const paidWeeks = responsibleWeeks.filter(status => status === true).length;
+                const pendingWeeks = responsibleWeeks.filter(status => status === false).length;
+
+                const totalPaid = paidWeeks * 10;
+                totalPaidAll += totalPaid;
+                totalPendingAll += pendingWeeks * 10;
+                
+                return `
+                    <div class="bg-gray-800 p-3 rounded-lg shadow-md text-center text-gray-200 shadow-2xl">
+                        <h4 class="text-lg font-semibold text-blue-300">${user}</h4>
+                        <p class="text-2xl font-bold mt-1 text-green-400">${formatCurrency(totalPaid)}€</p>
+                        <p class="text-sm text-gray-400">Pago (${paidWeeks}/${totalResponsibleWeeks} sem.)</p>
+                    </div>
+                `;
+            }).join('');
+
+            const totalSummary = `
+                <div class="col-span-2 lg:col-span-4 grid grid-cols-2 gap-4">
+                    <div class="bg-blue-500 text-white p-3 rounded-lg shadow-md text-center bg-blue-700">
+                        <h4 class="text-lg font-semibold">Total Pago (${currentYear})</h4>
+                        <p class="text-2xl font-bold mt-1">${formatCurrency(totalPaidAll)}€</p>
+                        <p class="text-sm opacity-80">Do total de ${formatCurrency(totalExpectedAll)}€</p>
+                    </div>
+                    <div class="bg-yellow-300 text-gray-800 p-3 rounded-lg shadow-md text-center">
+                        <h4 class="text-lg font-semibold">Total Pendente (${currentYear})</h4>
+                        <p class="text-2xl font-bold mt-1">${formatCurrency(totalPendingAll)}€</p>
+                        <p class="text-sm opacity-80">Por liquidar</p>
+                    </div>
+                </div>
+            `;
+
+            summarySection.innerHTML = userSummaries + totalSummary;
+        }
+
+
+        // Renderiza o tracker principal de pagamentos
+        function renderTracker() {
+            // ... (Função Omissa para brevidade) ...
+            if (Object.keys(paymentsData).length === 0) return;
+            
+            renderSummary();
+
+            const trackerContainer = document.getElementById('payment-tracker');
+            trackerContainer.innerHTML = '';
+            
+            // Determina se os botões devem estar desativados
+            const isDisabled = !isEditingEnabled;
+            const disabledAttr = isDisabled ? 'disabled' : '';
+            
+            // O overlay de bloqueio visual foi removido para simplificar a UI.
+
+            USERS.forEach((user) => {
+                const userPayments = paymentsData[user] || {};
+                
+                let paymentsHtml = '';
+                
+                Object.keys(userPayments).forEach(weekKey => {
+                    const status = userPayments[weekKey];
+                    
+                    if (status !== null) {
+                        const weekIndexMatch = weekKey.match(/week(\d+)/);
+                        const i = weekIndexMatch ? parseInt(weekIndexMatch[1], 10) : null;
+                        if (i === null) return; 
+
+                        const isPaid = status === true;
+                        const statusText = isPaid ? 'Pago' : 'Pendente';
+                        
+                        // Botões definidos no <style> (.paid-btn, .unpaid-btn)
+                        const buttonClass = isPaid ? 'paid-btn' : 'unpaid-btn';
+                        
+                        // A ação de clique ainda existe, mas é filtrada pela função togglePayment
+                        const onclickAction = `togglePayment('${user}', ${i}, ${!isPaid})`;
+
+                        const tuesdayDate = getTuesdayDate(i, currentYear);
+                        
+                        const listItemClass = isPaid 
+                            ? 'bg-emerald-600/50 border border-emerald-500/50' 
+                            : 'bg-rose-600/50 border border-rose-500/50';
+                        const textClass = 'text-gray-100';
+                        
+                        // O atributo 'disabled' e a classe 'opacity-50' bloqueiam a interação
+                        const disabledButtonClass = isDisabled ? 'opacity-50 cursor-not-allowed' : '';
+                        
+                        paymentsHtml += `
+                            <li class="flex items-center justify-between p-3 rounded-lg mb-2 transition duration-150 ${listItemClass} shadow-md">
+                                <span class="font-medium ${textClass}">${i} <span class="text-xs text-gray-300 opacity-90">(${tuesdayDate})</span></span>
+                                
+                                <!-- Botão Condicionalmente Desativado -->
+                                <button 
+                                    class="w-24 text-sm font-semibold py-1 rounded-full shadow-md ${buttonClass} ${disabledButtonClass}" 
+                                    onclick="${onclickAction}"
+                                    title="Alternar estado de pagamento"
+                                    ${disabledAttr}
+                                >
+                                    ${statusText}
+                                </button>
+                            </li>
+                        `;
+                    }
+                });
+
+                const listContent = `
+                    <div class="bg-white rounded-xl shadow-lg overflow-hidden h-full dark:bg-gray-800 dark:shadow-2xl transition duration-300">
+                        <details class="desktop-open h-full" open>
+                            <summary class="p-4 bg-blue-900 hover:bg-blue-800 cursor-pointer flex justify-between items-center text-xl font-bold text-blue-200 lg:cursor-default lg:pointer-events-none">
+                                <span>${user}</span>
+                                <svg class="w-5 h-5 summary-indicator lg:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                            </summary>
+                            <div class="p-3 h-[calc(100%-60px)] overflow-y-auto">
+                                <ul class="space-y-2">
+                                    ${paymentsHtml}
+                                </ul>
+                            </div>
+                        </details>
+                    </div>
+                `;
+
+                trackerContainer.innerHTML += listContent;
+            });
+            
+            const mediaQuery = window.matchMedia('(min-width: 1024px)');
+            const detailsElements = document.querySelectorAll('.desktop-open');
+
+            function handleMediaQuery(e) {
+                detailsElements.forEach(detail => {
+                    if (e.matches) {
+                        detail.setAttribute('open', true);
+                    } else {
+                        detail.removeAttribute('open');
+                    }
+                });
+            }
+
+            handleMediaQuery(mediaQuery);
+            mediaQuery.addListener(handleMediaQuery);
+        }
+
+        // FUNÇÃO AUXILIAR: Cria o elemento visual da bola/estrela
+        const createBall = (number, isStar, isSmall = false, isMatch = false) => {
+            const element = document.createElement('div');
+            
+            if (isSmall) {
+                element.className = (isStar ? 'small-star-number' : 'small-ball-number');
+                if (isMatch) {
+                    // Destaque para coincidência (circundado)
+                    element.classList.add('border-2', 'border-red-600');
+                }
+            } else {
+                element.className = (isStar ? 'star-number' : 'ball-number');
+            }
+
+            element.textContent = String(number).padStart(2, '0');
+            return element;
+        };
+
+        // FUNÇÃO PRINCIPAL: Exibe os números e estrelas de uma chave
+        const displaySingleDraw = (data, container, isSmall = false, winningNumbers = [], winningStars = []) => {
+            const winningNumbersSet = new Set(winningNumbers);
+            const winningStarsSet = new Set(winningStars);
+            
+            // Números Principais
+            data.numbers.forEach(number => {
+                const isMatch = isSmall && winningNumbersSet.has(number); 
+                container.appendChild(createBall(number, false, isSmall, isMatch));
+            });
+
+            // Separador '+'
+            const separator = document.createElement('div');
+            separator.className = isSmall 
+                ? 'text-lg font-bold text-gray-400 mx-1 select-none' 
+                : 'text-3xl font-extrabold text-gray-500 mx-2 sm:mx-4 select-none'; 
+            separator.textContent = '+';
+            container.appendChild(separator);
+
+            // Estrelas
+            data.stars.forEach(star => {
+                const isMatch = isSmall && winningStarsSet.has(star);
+                container.appendChild(createBall(star, true, isSmall, isMatch));
+            });
+        };
+
+        // FUNÇÃO DE RENDERIZAÇÃO COMPLETA
+        const displayAllResults = (mainData, additionalData) => {
+            
+            renderAddBetControl(); // NOVO: Renderiza o controlo de Adicionar/Bloqueio
+
+            // Esconde o formulário de edição/adição se ele estiver aberto
+            hideBetForm();
+
+            const mainContainer = document.getElementById('draw-display-container');
+            const dateElement = document.getElementById('draw-date');
+            const additionalContainer = document.getElementById('previous-draws-container');
+
+            // 1. Sorteio Principal
+            dateElement.textContent = `Sorteio de ${mainData.date}`;
+            mainContainer.innerHTML = ''; 
+            displaySingleDraw(mainData, mainContainer, false);
+
+            // 2. Chaves Adicionais Fixas com Destaque e Controlo CRUD
+            additionalContainer.innerHTML = '';
+            
+            const mainWinningNumbers = mainData.numbers;
+            const mainWinningStars = mainData.stars;
+
+            if (additionalData.length === 0 && !isEditingEnabled) {
+                additionalContainer.innerHTML = '<p class="text-center text-gray-500 italic">Não existem apostas fixas registadas.</p>';
+                return;
+            } else if (additionalData.length === 0 && isEditingEnabled) {
+                 additionalContainer.innerHTML = '<p class="text-center text-gray-500 italic">Adicione a primeira aposta utilizando o botão acima.</p>';
+                 return;
+            }
+
+
+            additionalData.forEach((draw, index) => { 
+                const drawLineContainer = document.createElement('div');
+                // Container for the key and the controls
+                drawLineContainer.className = 'flex flex-col p-2 bg-gray-600 rounded-lg border border-gray-500 shadow-md'; 
+                
+                // Key Display (Row 1)
+                const drawLine = document.createElement('div');
+                drawLine.className = 'flex flex-row justify-center items-center flex-wrap gap-1 mb-2'; 
+                
+                // Passa os números vencedores para realçar coincidências
+                displaySingleDraw(draw, drawLine, true, mainWinningNumbers, mainWinningStars); 
+                
+                drawLineContainer.appendChild(drawLine);
+
+                // CRUD Controls (Row 2, only if editing is enabled)
+                if (isEditingEnabled) {
+                    const controls = document.createElement('div');
+                    controls.className = 'flex justify-center space-x-3 border-t border-gray-700 pt-2';
+                    
+                    controls.innerHTML = `
+                        <button onclick="showBetForm(${index})" class="text-xs text-blue-300 hover:text-blue-200 font-medium transition">
+                            <svg class="w-3 h-3 inline mr-1 -mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
+                            Editar
+                        </button>
+                        <button onclick="deleteBet(${index})" class="text-xs text-red-300 hover:text-red-200 font-medium transition">
+                            <svg class="w-3 h-3 inline mr-1 -mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                            Apagar
+                        </button>
+                    `;
+                    drawLineContainer.appendChild(controls);
+                }
+
+                additionalContainer.appendChild(drawLineContainer);
+            });
+        };
+
+        // --- Iniciar a Aplicação ---
+        window.onload = initializeAppLogic;
+
+    </script>
+</body>
+</html>
